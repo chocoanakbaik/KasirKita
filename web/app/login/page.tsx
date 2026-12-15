@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { normalizeBusinessMode } from "@/lib/business-modes";
 import { tcsAccountSupabase } from "@/lib/tcs-account";
 
 function Login() {
   const params = useSearchParams();
   const router = useRouter();
-  const mode = params.get("mode") || "food_beverage";
+  const mode = normalizeBusinessMode(params.get("mode"));
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
