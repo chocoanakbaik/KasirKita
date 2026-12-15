@@ -1,40 +1,53 @@
-# KasirKita Authentication and Account Management Specification
+# KasirKita Authentication and Account Management
 
-Status: implementation requirements for the offline desktop application.
+**Status: active requirements for the web/PWA product.**
 
-## User interface
+## Identity model
 
-- Start with a plain, familiar login screen. Avoid decorative cards, oversized gradients, or a promotional landing page.
-- Provide two distinct entry points: "Login sebagai Pemilik" and "Login sebagai Pegawai".
-- Each entry point uses its own role-specific authentication and authorization checks. Hiding UI controls is not an authorization boundary.
-- Show "Daftar" when no account exists. The first registration creates the owner account; subsequent employee accounts are created by an authorized owner.
-- The login screen includes "Lupa kata sandi?" and clear validation errors that do not reveal whether an account exists.
+- Supabase Auth manages user identity and sessions.
+- KasirKita application profiles and memberships map authenticated identities to tenants and outlets.
+- A user may belong to more than one business only through explicit membership records.
+- Tenant ownership, outlet membership, and staff role are separate concepts.
+- Never use email address, display name, or client-provided tenant ID as authorization proof.
+- Do not collect NIK unless a separately approved legal/business requirement makes it necessary.
 
-## Account identifiers and credentials
+## Roles and permissions
 
-- A user account has a unique username/identifier and role. The owner can create employee accounts.
-- If NIK is used, collect only what is necessary, explain its purpose, and do not display it in full after enrollment.
-- Store password verifiers using a modern salted password-hashing function (PBKDF2-HMAC-SHA-256 from the Python standard library, with a suitably high iteration count) and constant-time verification. Never store plaintext passwords or reversible password ciphertext.
-- Do not use NIK alone as proof of account ownership. NIKs can be exposed or known by other people. Password recovery must require an additional secret or a trusted local recovery mechanism, rate-limit attempts, and avoid account-enumeration messages.
-- Keep all account management local in the first release. Do not make login or recovery depend on Choco AI, Supabase, or an internet connection.
+The initial permission model includes business owner, manager, cashier, inventory operator, and service employee. Permission checks must be enforced on the server and in database RLS policies. Hiding a button is not authorization.
 
-## Password recovery and recovery files
+Sensitive operations require explicit permissions: staff management, price overrides, stock adjustments, refunds, expense approval, cash drawer adjustments, shift closing, report export, and tenant settings.
 
-- The app must not generate a text file containing the user's existing password, even in encrypted form. A program that can automatically decrypt a saved password on the same machine creates a second credential store and increases the impact of device compromise.
-- Recovery should reset the password after the identity checks succeed; it should never reveal the old password.
-- If an offline recovery file is implemented, it must contain a one-time recovery token or encrypted recovery material, never a password. It must be protected by a separate user-held secret, have a clear expiry/rotation policy where feasible, and be invalidated after use.
-- Do not imply that scrambled-looking text is secure encryption. Use a vetted cryptographic construction and never hard-code the decryption key in the app.
+An employee assigned to a service transaction may be eligible for a commission, but must not gain access to payroll or other employee records unless separately authorized.
 
-## Local data and permissions
+## Tenant and outlet isolation
 
-- Store account records in the existing SQLite database and migrate schema transactionally without deleting existing products, sales, or settings.
-- Separate owner and employee permissions in service-layer checks. Employees should not be able to create owners, manage accounts, restore backups, or change sensitive store settings unless the owner explicitly grants that capability.
-- Customer and supplier records are local SQLite data with create, read, update, search, and safe archive/deactivation behavior.
-- The first release remains single-computer and offline. Cloud sync, multi-branch support, and online payment integrations are out of scope.
+Every business-owned operational record must be scoped to a tenant. Outlet-scoped records must also carry an outlet identifier. Policies must validate membership and permission against the authenticated user. A user must not be able to read, create, update, or delete another tenant's records by changing request payloads or URL parameters.
 
-## Required verification before release
+Use restrictive RLS policies where appropriate and test cross-tenant denial cases. Privileged service credentials must never be shipped to the browser.
 
-- Unit tests for registration, duplicate identifiers, password hashing and verification, role separation, invalid login, rate limiting, password reset, and one-time recovery invalidation.
-- Migration tests proving pre-existing sales, products, and settings survive the schema upgrade.
-- Integration tests for customer and supplier CRUD and for the interactions among discounts, returns, stock movements, expenses, and reports.
-- Windows build verification, clean install/startup checks, backup-and-restore tests, and manual UI smoke tests before calling the app release-ready.
+## Account lifecycle
+
+- First owner enrollment creates a tenant and owner membership through a trusted server-side flow.
+- Staff accounts are invited or created by an authorized owner or manager.
+- Disabling membership revokes application access without deleting historical transactions.
+- Password reset uses Supabase Auth's supported recovery flow.
+- Session expiration and sign-out must be handled consistently across devices.
+- Account deletion and tenant deletion must have explicit retention and export policies.
+
+## Audit and security
+
+Record security-sensitive actions with actor, tenant, outlet when applicable, action, target record, timestamp, and safe metadata. Never log passwords, access tokens, payment credentials, or secret keys.
+
+Rate-limit authentication and sensitive mutations. Use server-side validation, database constraints, RLS, and automated tests together.
+
+## Required tests
+
+- Unauthenticated access is denied.
+- A user cannot access a tenant without membership.
+- A user cannot escalate their own role.
+- A cashier cannot perform owner-only actions.
+- A disabled membership loses access.
+- Cross-tenant reads and writes are denied.
+- Outlet-scoped access is restricted to assigned outlets.
+- Session refresh and logout behave correctly.
+- Audit records are created for sensitive actions.
