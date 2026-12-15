@@ -35,14 +35,6 @@ function safeDatabaseMessage(code?: string, message?: string) {
 }
 
 Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Cache-Control": "no-store",
-    }});
-  }
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
 
   const authorization = request.headers.get("authorization") ?? "";
