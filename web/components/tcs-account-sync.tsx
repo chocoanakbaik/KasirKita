@@ -5,7 +5,8 @@ import { tcsAccountSupabase } from "@/lib/tcs-account";
 
 export default function TcsAccountSync() {
   useEffect(() => {
-    if (!tcsAccountSupabase) return;
+    const accountClient = tcsAccountSupabase;
+    if (!accountClient) return;
 
     let active = true;
     let running = false;
@@ -32,7 +33,7 @@ export default function TcsAccountSync() {
           lastSyncedToken = token;
           lastSyncedAt = Date.now();
         } else if (response.status === 401 || response.status === 403) {
-          await tcsAccountSupabase.auth.signOut({ scope: "local" });
+          await accountClient.auth.signOut({ scope: "local" });
         }
       } catch {
         // A temporary sync failure is retried on the next auth event or interval.
@@ -41,14 +42,14 @@ export default function TcsAccountSync() {
       }
     };
 
-    const { data: authListener } = tcsAccountSupabase.auth.onAuthStateChange((event, session) => {
+    const { data: authListener } = accountClient.auth.onAuthStateChange((event, session) => {
       if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
         void synchronize(session?.access_token);
       }
     });
 
     const interval = window.setInterval(async () => {
-      const { data } = await tcsAccountSupabase.auth.getSession();
+      const { data } = await accountClient.auth.getSession();
       await synchronize(data.session?.access_token);
     }, 4 * 60 * 1000);
 
