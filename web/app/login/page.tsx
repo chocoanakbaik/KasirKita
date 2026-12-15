@@ -47,6 +47,20 @@ function Login() {
         setError("Sesi TCS Account belum dapat disimpan. Coba masuk kembali.");
         return;
       }
+      const syncResponse = await fetch("/api/tcs-account/sync", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${payload.session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+        body: "{}",
+      });
+      const syncPayload = await syncResponse.json().catch(() => ({}));
+      if (!syncResponse.ok) {
+        setError(typeof syncPayload.error === "string" ? syncPayload.error : "Akun belum berhasil disinkronkan dengan KasirKita.");
+        return;
+      }
       router.replace("/kasir?mode=" + encodeURIComponent(mode));
       router.refresh();
     } catch {
