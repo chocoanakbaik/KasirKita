@@ -5,10 +5,18 @@ import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 const labels: Record<string, string> = {
-  food_beverage: "Makanan & Minuman",
-  services: "Jasa & Layanan",
-  retail: "Toko & Retail",
-  fractional_goods: "Barang Curah",
+  warteg: "Warteg",
+  kedai_kopi: "Kedai kopi",
+  booth_makanan_minuman: "Booth makanan/minuman",
+  angkringan: "Angkringan",
+  barber: "Barber",
+  salon: "Salon",
+  steam_cuci_mobil_motor: "Steam cuci mobil/motor",
+  sembako: "Sembako",
+  kosmetik: "Kosmetik",
+  petshop: "Petshop",
+  agen: "Agen",
+  toko: "Toko",
 };
 
 async function solveSignupChallenge(nonce: string): Promise<string> {
