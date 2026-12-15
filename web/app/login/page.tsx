@@ -1,0 +1,9 @@
+"use client";
+import Link from "next/link";
+import {FormEvent,useState,Suspense} from "react";
+import {useSearchParams,useRouter} from "next/navigation";
+import {supabase} from "@/lib/supabase";
+function Login(){const p=useSearchParams(),router=useRouter(),mode=p.get("mode")||"food_beverage";const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+async function submit(e:FormEvent){e.preventDefault();setError("");if(!supabase){setError("Layanan akun belum dikonfigurasi. Hubungi administrator.");return}setBusy(true);const {error}=await supabase.auth.signInWithPassword({email,password});setBusy(false);if(error){setError(error.message);return}router.push("/kasir?mode="+encodeURIComponent(mode));}
+return <main className="auth-shell"><div className="auth-brand"><Link href="/" className="welcome-brand"><span className="brandmark">K</span><b>KasirKita</b></Link></div><section className="auth-card"><span className="eyebrow">SELAMAT DATANG KEMBALI</span><h1>Masuk ke akunmu.</h1><p>Lanjutkan mengelola usaha dengan KasirKita.</p><form onSubmit={submit} className="auth-form"><label>Email<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com"/></label><label>Kata sandi<input type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan kata sandi"/></label>{error&&<div className="auth-error">{error}</div>}<button className="auth-primary" disabled={busy}>{busy?"Memproses...":"Masuk"}</button></form><div className="auth-switch">Belum punya akun? <Link href={'/register?mode='+mode}>Daftar sekarang</Link></div><Link className="auth-back" href={'/akses?mode='+mode}>← Kembali</Link></section></main>}
+export default function Page(){return <Suspense><Login/></Suspense>}
