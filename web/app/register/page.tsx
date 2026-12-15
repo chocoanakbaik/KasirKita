@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, Suspense, useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 const labels: Record<string, string> = {
   food_beverage: "Makanan & Minuman",
@@ -25,7 +25,6 @@ async function solveSignupChallenge(nonce: string): Promise<string> {
 
 function Register() {
   const params = useSearchParams();
-  const router = useRouter();
   const mode = params.get("mode") || "food_beverage";
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
