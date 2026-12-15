@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { tcsAccountSupabase } from "@/lib/tcs-account";
 
 const labels: Record<string, string> = {
   food_beverage: "Makanan & Minuman",
@@ -42,10 +41,6 @@ function Register() {
     event.preventDefault();
     setError("");
     setMessage("");
-    if (!tcsAccountSupabase) {
-      setError("Layanan TCS Account belum dikonfigurasi. Hubungi administrator.");
-      return;
-    }
     const cleanUsername = username.trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(cleanUsername)) {
       setError("Username harus 3 sampai 24 karakter, menggunakan huruf kecil, angka, atau garis bawah.");
@@ -93,30 +88,9 @@ function Register() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof payload.error === "string" ? payload.error : "Pendaftaran belum dapat diproses.");
-      if (payload.session?.access_token && payload.session?.refresh_token) {
-        const { error: sessionError } = await tcsAccountSupabase.auth.setSession({
-          access_token: payload.session.access_token,
-          refresh_token: payload.session.refresh_token,
-        });
-        if (sessionError) throw new Error("Akun berhasil dibuat, tetapi sesi belum dapat disimpan. Silakan masuk.");
-        const syncResponse = await fetch("/api/tcs-account/sync", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${payload.session.access_token}`,
-            "Content-Type": "application/json",
-          },
-          cache: "no-store",
-          body: "{}",
-        });
-        const syncPayload = await syncResponse.json().catch(() => ({}));
-        if (!syncResponse.ok) {
-          throw new Error(typeof syncPayload.error === "string" ? syncPayload.error : "Akun belum berhasil disinkronkan dengan KasirKita.");
-        }
-        router.replace("/kasir?mode=" + encodeURIComponent(mode));
-        router.refresh();
-        return;
-      }
-      setMessage(typeof payload.message === "string" ? payload.message : "Pendaftaran diterima. Periksa email untuk menyelesaikan verifikasi TCS Account.");
+      setMessage(typeof payload.message === "string"
+        ? payload.message
+        : "Akun TCS berhasil dibuat. Silakan masuk menggunakan TCS Account untuk melanjutkan.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Pendaftaran belum dapat diproses. Coba lagi.");
     } finally {
