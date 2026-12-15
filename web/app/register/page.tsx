@@ -99,6 +99,19 @@ function Register() {
           refresh_token: payload.session.refresh_token,
         });
         if (sessionError) throw new Error("Akun berhasil dibuat, tetapi sesi belum dapat disimpan. Silakan masuk.");
+        const syncResponse = await fetch("/api/tcs-account/sync", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${payload.session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          cache: "no-store",
+          body: "{}",
+        });
+        const syncPayload = await syncResponse.json().catch(() => ({}));
+        if (!syncResponse.ok) {
+          throw new Error(typeof syncPayload.error === "string" ? syncPayload.error : "Akun belum berhasil disinkronkan dengan KasirKita.");
+        }
         router.replace("/kasir?mode=" + encodeURIComponent(mode));
         router.refresh();
         return;
