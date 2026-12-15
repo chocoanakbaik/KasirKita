@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { normalizeBusinessMode } from "@/lib/business-modes";
 
 const labels: Record<string, string> = {
   warteg: "Warteg",
@@ -33,7 +34,7 @@ async function solveSignupChallenge(nonce: string): Promise<string> {
 
 function Register() {
   const params = useSearchParams();
-  const mode = params.get("mode") || "food_beverage";
+  const mode = normalizeBusinessMode(params.get("mode"));
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
