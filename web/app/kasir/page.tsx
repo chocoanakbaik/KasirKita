@@ -94,7 +94,7 @@ export default function Kasir() {
       const selectedBusiness = businessRows.find((item:any)=>item.id===businessId) || businessRows[0] || null;
       if (!selectedBusiness) { setBusiness(null); setOutlet(null); setOutlets([]); setLoading(false); return; }
       setBusiness(selectedBusiness);
-      const outletResult = await supabase.from("kk_outlets").select("*").eq("business_id",selectedBusiness.id).eq("is_active",true).order("created_at",{ascending:true});
+      const outletResult = await supabase!.from("kk_outlets").select("*").eq("business_id",selectedBusiness.id).eq("is_active",true).order("created_at",{ascending:true});
       if (outletResult.error) throw outletResult.error;
       const outletRows = outletResult.data || [];
       setOutlets(outletRows);
@@ -104,25 +104,25 @@ export default function Kasir() {
       const user = await tcsAccountSupabase?.auth.getUser();
       const userId = user?.data.user?.id;
       if (userId) {
-        const member = await supabase.from("kk_memberships").select("role").eq("business_id",selectedBusiness.id).eq("user_id",userId).maybeSingle();
+        const member = await supabase!.from("kk_memberships").select("role").eq("business_id",selectedBusiness.id).eq("user_id",userId).maybeSingle();
         if (member.error) throw member.error;
         setRole(member.data?.role || "cashier");
       }
       const results = await Promise.all([
-        supabase.from("kk_products").select("*").eq("business_id",selectedBusiness.id).order("name"),
-        supabase.from("kk_categories").select("*").eq("business_id",selectedBusiness.id).order("name"),
-        supabase.from("kk_customers").select("*").eq("business_id",selectedBusiness.id).order("name"),
-        supabase.from("kk_employees").select("*").eq("business_id",selectedBusiness.id).order("name"),
-        supabase.from("kk_orders").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(150),
-        supabase.from("kk_order_items").select("*").eq("business_id",selectedBusiness.id).limit(5000),
-        supabase.from("kk_payments").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(2000),
-        supabase.from("kk_refunds").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
-        supabase.from("kk_receivables").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
-        supabase.from("kk_shifts").select("*").eq("business_id",selectedBusiness.id).eq("outlet_id",selectedOutlet.id).order("opened_at",{ascending:false}).limit(30),
-        supabase.from("kk_cash_movements").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
-        supabase.from("kk_expenses").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
-        supabase.from("kk_stock_movements").select("product_id,quantity_delta,outlet_id").eq("business_id",selectedBusiness.id).eq("outlet_id",selectedOutlet.id).limit(5000),
-        supabase.from("kk_kitchen_tickets").select("*").eq("business_id",selectedBusiness.id).in("status",["queued","preparing","ready"]).order("created_at"),
+        supabase!.from("kk_products").select("*").eq("business_id",selectedBusiness.id).order("name"),
+        supabase!.from("kk_categories").select("*").eq("business_id",selectedBusiness.id).order("name"),
+        supabase!.from("kk_customers").select("*").eq("business_id",selectedBusiness.id).order("name"),
+        supabase!.from("kk_employees").select("*").eq("business_id",selectedBusiness.id).order("name"),
+        supabase!.from("kk_orders").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(150),
+        supabase!.from("kk_order_items").select("*").eq("business_id",selectedBusiness.id).limit(5000),
+        supabase!.from("kk_payments").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(2000),
+        supabase!.from("kk_refunds").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
+        supabase!.from("kk_receivables").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
+        supabase!.from("kk_shifts").select("*").eq("business_id",selectedBusiness.id).eq("outlet_id",selectedOutlet.id).order("opened_at",{ascending:false}).limit(30),
+        supabase!.from("kk_cash_movements").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
+        supabase!.from("kk_expenses").select("*").eq("business_id",selectedBusiness.id).order("created_at",{ascending:false}).limit(500),
+        supabase!.from("kk_stock_movements").select("product_id,quantity_delta,outlet_id").eq("business_id",selectedBusiness.id).eq("outlet_id",selectedOutlet.id).limit(5000),
+        supabase!.from("kk_kitchen_tickets").select("*").eq("business_id",selectedBusiness.id).in("status",["queued","preparing","ready"]).order("created_at"),
       ]);
       const failed = results.find((result:any)=>result.error);
       if (failed?.error) throw failed.error;
@@ -133,7 +133,7 @@ export default function Kasir() {
       setStockMovements(results[12].data||[]); setTickets(results[13].data||[]);
       const ticketIds=(results[13].data||[]).map((item:any)=>item.id);
       if(ticketIds.length){
-        const ticketLineResult=await supabase.from("kk_kitchen_ticket_items").select("*").eq("business_id",selectedBusiness.id).in("ticket_id",ticketIds);
+        const ticketLineResult=await supabase!.from("kk_kitchen_ticket_items").select("*").eq("business_id",selectedBusiness.id).in("ticket_id",ticketIds);
         if(ticketLineResult.error) throw ticketLineResult.error;
         setTicketItems(ticketLineResult.data||[]);
       } else setTicketItems([]);
@@ -188,7 +188,7 @@ export default function Kasir() {
     if(error)throw error;setNotice("Usaha berhasil dibuat.");await loadWorkspace(data.business_id,data.outlet_id);
   });}
   async function createOutlet(e:FormEvent){e.preventDefault();if(!supabase||!business)return;await runAction(async()=>{
-    const {data,error}=await supabase.from("kk_outlets").insert({business_id:business!.id,name:outletForm.name,address:outletForm.address||null,is_active:true}).select().single();
+    const {data,error}=await supabase!.from("kk_outlets").insert({business_id:business!.id,name:outletForm.name,address:outletForm.address||null,is_active:true}).select().single();
     if(error)throw error;await loadWorkspace(business!.id,data.id);
   });}
   function addToCart(product:Row){setCart((old)=>{const found=old.find((line)=>line.product.id===product.id);return found?old.map((line)=>line.product.id===product.id?{...line,quantity:line.quantity+1}:line):[...old,{product,quantity:1,discount:0,employeeId:"",notes:""}];});}
@@ -200,7 +200,7 @@ export default function Kasir() {
     const tendered=paymentMethod==="cash"?(cashTendered.trim()===""?amountPaid:money(cashTendered)):amountPaid;
     if(tendered<amountPaid)throw new Error("Uang tunai diterima tidak boleh kurang dari jumlah pembayaran.");
     const paymentsPayload=amountPaid>0?[{method:paymentMethod,amount:amountPaid,tendered_amount:tendered}]:[];
-    const {data,error}=await supabase.rpc("kk_checkout",{
+    const {data,error}=await supabase!.rpc("kk_checkout",{
       p_business_id:business!.id,p_outlet_id:outlet!.id,p_shift_id:activeShift!.id,p_customer_id:customerId||null,
       p_order_type:orderType,p_order_discount:discount,p_notes:orderNotes||null,p_table_label:tableLabel||null,
       p_due_at:dueAt||null,p_idempotency_key:crypto.randomUUID(),
@@ -216,26 +216,26 @@ export default function Kasir() {
     if(!payload.name||payload.price_retail<=0)throw new Error("Nama dan harga jual wajib diisi.");
     if(serviceMode&&(!payload.category_id||categoryMap[payload.category_id]?.kind!=="service"))throw new Error("Pilih kategori layanan untuk usaha jasa.");
     let saved:any;
-    if(productForm.id){const r=await supabase.from("kk_products").update(payload).eq("id",productForm.id).select().single();if(r.error)throw r.error;saved=r.data;}
-    else{const r=await supabase.from("kk_products").insert(payload).select().single();if(r.error)throw r.error;saved=r.data;
-      if(payload.track_stock&&money(productForm.initial_stock)>0){const stock=await supabase.rpc("kk_record_stock_adjustment",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_product_id:saved.id,p_quantity_delta:Number(productForm.initial_stock),p_reason:"Stok awal produk"});if(stock.error)throw stock.error;}
+    if(productForm.id){const r=await supabase!.from("kk_products").update(payload).eq("id",productForm.id).select().single();if(r.error)throw r.error;saved=r.data;}
+    else{const r=await supabase!.from("kk_products").insert(payload).select().single();if(r.error)throw r.error;saved=r.data;
+      if(payload.track_stock&&money(productForm.initial_stock)>0){const stock=await supabase!.rpc("kk_record_stock_adjustment",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_product_id:saved.id,p_quantity_delta:Number(productForm.initial_stock),p_reason:"Stok awal produk"});if(stock.error)throw stock.error;}
     }
     setProductForm({id:"",name:"",category_id:"",sku:"",barcode:"",unit:"pcs",price_retail:"",price_wholesale:"",wholesale_min_qty:"",cost_price:"0",track_stock:true,allow_fractional:false,quantity_precision:"0",service_duration_minutes:"",initial_stock:"0"});
     setNotice("Data produk tersimpan.");await loadWorkspace(business!.id,outlet!.id);
   });}
-  async function archiveProduct(id:string){if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.from("kk_products").update({is_active:false}).eq("id",id);if(error)throw error;await loadWorkspace(business!.id,outlet!.id);});}
-  async function addCategory(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.from("kk_categories").insert({business_id:business!.id,name:categoryForm.name.trim(),kind:categoryForm.kind});if(error)throw error;setCategoryForm({name:"",kind:"product"});await loadWorkspace(business!.id,outlet!.id);});}
-  async function adjustStock(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.rpc("kk_record_stock_adjustment",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_product_id:stockForm.product_id,p_quantity_delta:Number(stockForm.quantity_delta),p_reason:stockForm.reason});if(error)throw error;setStockForm({product_id:"",quantity_delta:"",reason:"Penyesuaian stok"});await loadWorkspace(business!.id,outlet!.id);});}
-  async function addCustomer(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.from("kk_customers").insert({business_id:business!.id,name:customerForm.name.trim(),phone:customerForm.phone||null,credit_limit:money(customerForm.credit_limit)});if(error)throw error;setCustomerForm({name:"",phone:"",credit_limit:"0"});await loadWorkspace(business!.id,outlet!.id);});}
-  async function addEmployee(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.from("kk_employees").insert({business_id:business!.id,name:employeeForm.name.trim(),role_title:employeeForm.role_title||null,commission_rate:Number(employeeForm.commission_rate)||0,commission_type:employeeForm.commission_type,commission_fixed_amount:money(employeeForm.commission_fixed_amount),is_active:true});if(error)throw error;setEmployeeForm({name:"",role_title:"",commission_rate:"0",commission_type:"percentage",commission_fixed_amount:"0"});await loadWorkspace(business!.id,outlet!.id);});}
-  async function openShift(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.rpc("kk_open_shift",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_opening_cash:money(closeCash)});if(error)throw error;setCloseCash("");await loadWorkspace(business!.id,outlet!.id);});}
-  async function closeShift(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet||!activeShift)return;await runAction(async()=>{const {error}=await supabase.rpc("kk_close_shift",{p_shift_id:activeShift!.id,p_counted_cash:money(closeCash),p_close_note:closeNote||null});if(error)throw error;setCloseCash("");setCloseNote("");await loadWorkspace(business!.id,outlet!.id);});}
-  async function addCashMovement(e:FormEvent){e.preventDefault();if(!supabase||!activeShift||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.rpc("kk_add_cash_movement",{p_shift_id:activeShift!.id,p_movement_type:cashForm.movement_type,p_amount:money(cashForm.amount),p_reason:cashForm.reason});if(error)throw error;setCashForm({movement_type:"cash_in",amount:"",reason:""});await loadWorkspace(business!.id,outlet!.id);});}
-  async function addExpense(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.rpc("kk_add_expense",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_shift_id:activeShift?.id||null,p_category:expenseForm.category,p_description:expenseForm.description,p_amount:money(expenseForm.amount),p_payment_method:expenseForm.payment_method});if(error)throw error;setExpenseForm({category:"Operasional",description:"",amount:"",payment_method:"cash"});await loadWorkspace(business!.id,outlet!.id);});}
-  async function collectReceivable(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet||!activeShift||!receivableForm.id)return;await runAction(async()=>{const {error}=await supabase.rpc("kk_receive_receivable_payment",{p_receivable_id:receivableForm.id,p_shift_id:activeShift!.id,p_amount:money(receivableForm.amount),p_payment_method:receivableForm.method,p_notes:receivableForm.notes||null});if(error)throw error;setReceivableForm({id:"",amount:"",method:"cash",notes:""});await loadWorkspace(business!.id,outlet!.id);});}
-  async function refundOrder(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet||!activeShift||!selectedOrder)return;await runAction(async()=>{if(refundRestock&&(money(refundAmount)!==Number(selectedOrder!.total)||Number(selectedOrder!.refund_total)>0))throw new Error("Pengembalian stok hanya tersedia untuk refund penuh pertama.");const {error}=await supabase.rpc("kk_refund_order",{p_order_id:selectedOrder!.id,p_shift_id:activeShift!.id,p_amount:money(refundAmount),p_refund_method:refundMethod,p_reason:refundReason,p_restock:refundRestock});if(error)throw error;setRefundAmount("");setRefundReason("");setRefundRestock(false);setNotice("Pengembalian dana tercatat.");await loadWorkspace(business!.id,outlet!.id);});}
-  async function updateKitchen(ticketId:string,status:string){if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase.rpc("kk_update_kitchen_ticket",{p_ticket_id:ticketId,p_status:status});if(error)throw error;await loadWorkspace(business!.id,outlet!.id);});}
-  async function saveSettings(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const b=await supabase.from("kk_businesses").update({name:settingsForm.name.trim(),tax_rate:Number(settingsForm.tax_rate),receipt_footer:settingsForm.receipt_footer||null}).eq("id",business!.id);if(b.error)throw b.error;const o=await supabase.from("kk_outlets").update({name:settingsForm.outlet_name.trim(),address:settingsForm.address||null}).eq("id",outlet!.id);if(o.error)throw o.error;await loadWorkspace(business!.id,outlet!.id);setNotice("Pengaturan tersimpan.");});}
+  async function archiveProduct(id:string){if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.from("kk_products").update({is_active:false}).eq("id",id);if(error)throw error;await loadWorkspace(business!.id,outlet!.id);});}
+  async function addCategory(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.from("kk_categories").insert({business_id:business!.id,name:categoryForm.name.trim(),kind:categoryForm.kind});if(error)throw error;setCategoryForm({name:"",kind:"product"});await loadWorkspace(business!.id,outlet!.id);});}
+  async function adjustStock(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.rpc("kk_record_stock_adjustment",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_product_id:stockForm.product_id,p_quantity_delta:Number(stockForm.quantity_delta),p_reason:stockForm.reason});if(error)throw error;setStockForm({product_id:"",quantity_delta:"",reason:"Penyesuaian stok"});await loadWorkspace(business!.id,outlet!.id);});}
+  async function addCustomer(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.from("kk_customers").insert({business_id:business!.id,name:customerForm.name.trim(),phone:customerForm.phone||null,credit_limit:money(customerForm.credit_limit)});if(error)throw error;setCustomerForm({name:"",phone:"",credit_limit:"0"});await loadWorkspace(business!.id,outlet!.id);});}
+  async function addEmployee(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.from("kk_employees").insert({business_id:business!.id,name:employeeForm.name.trim(),role_title:employeeForm.role_title||null,commission_rate:Number(employeeForm.commission_rate)||0,commission_type:employeeForm.commission_type,commission_fixed_amount:money(employeeForm.commission_fixed_amount),is_active:true});if(error)throw error;setEmployeeForm({name:"",role_title:"",commission_rate:"0",commission_type:"percentage",commission_fixed_amount:"0"});await loadWorkspace(business!.id,outlet!.id);});}
+  async function openShift(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.rpc("kk_open_shift",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_opening_cash:money(closeCash)});if(error)throw error;setCloseCash("");await loadWorkspace(business!.id,outlet!.id);});}
+  async function closeShift(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet||!activeShift)return;await runAction(async()=>{const {error}=await supabase!.rpc("kk_close_shift",{p_shift_id:activeShift!.id,p_counted_cash:money(closeCash),p_close_note:closeNote||null});if(error)throw error;setCloseCash("");setCloseNote("");await loadWorkspace(business!.id,outlet!.id);});}
+  async function addCashMovement(e:FormEvent){e.preventDefault();if(!supabase||!activeShift||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.rpc("kk_add_cash_movement",{p_shift_id:activeShift!.id,p_movement_type:cashForm.movement_type,p_amount:money(cashForm.amount),p_reason:cashForm.reason});if(error)throw error;setCashForm({movement_type:"cash_in",amount:"",reason:""});await loadWorkspace(business!.id,outlet!.id);});}
+  async function addExpense(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.rpc("kk_add_expense",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_shift_id:activeShift?.id||null,p_category:expenseForm.category,p_description:expenseForm.description,p_amount:money(expenseForm.amount),p_payment_method:expenseForm.payment_method});if(error)throw error;setExpenseForm({category:"Operasional",description:"",amount:"",payment_method:"cash"});await loadWorkspace(business!.id,outlet!.id);});}
+  async function collectReceivable(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet||!activeShift||!receivableForm.id)return;await runAction(async()=>{const {error}=await supabase!.rpc("kk_receive_receivable_payment",{p_receivable_id:receivableForm.id,p_shift_id:activeShift!.id,p_amount:money(receivableForm.amount),p_payment_method:receivableForm.method,p_notes:receivableForm.notes||null});if(error)throw error;setReceivableForm({id:"",amount:"",method:"cash",notes:""});await loadWorkspace(business!.id,outlet!.id);});}
+  async function refundOrder(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet||!activeShift||!selectedOrder)return;await runAction(async()=>{if(refundRestock&&(money(refundAmount)!==Number(selectedOrder!.total)||Number(selectedOrder!.refund_total)>0))throw new Error("Pengembalian stok hanya tersedia untuk refund penuh pertama.");const {error}=await supabase!.rpc("kk_refund_order",{p_order_id:selectedOrder!.id,p_shift_id:activeShift!.id,p_amount:money(refundAmount),p_refund_method:refundMethod,p_reason:refundReason,p_restock:refundRestock});if(error)throw error;setRefundAmount("");setRefundReason("");setRefundRestock(false);setNotice("Pengembalian dana tercatat.");await loadWorkspace(business!.id,outlet!.id);});}
+  async function updateKitchen(ticketId:string,status:string){if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.rpc("kk_update_kitchen_ticket",{p_ticket_id:ticketId,p_status:status});if(error)throw error;await loadWorkspace(business!.id,outlet!.id);});}
+  async function saveSettings(e:FormEvent){e.preventDefault();if(!supabase||!business||!outlet)return;await runAction(async()=>{const b=await supabase!.from("kk_businesses").update({name:settingsForm.name.trim(),tax_rate:Number(settingsForm.tax_rate),receipt_footer:settingsForm.receipt_footer||null}).eq("id",business!.id);if(b.error)throw b.error;const o=await supabase!.from("kk_outlets").update({name:settingsForm.outlet_name.trim(),address:settingsForm.address||null}).eq("id",outlet!.id);if(o.error)throw o.error;await loadWorkspace(business!.id,outlet!.id);setNotice("Pengaturan tersimpan.");});}
   async function signOut(){await tcsAccountSupabase?.auth.signOut();router.replace("/");}
 
   if(!authorized)return <main className="placeholder"><h2>Memeriksa TCS Account</h2><p>{error||"Memvalidasi sesi dan sinkronisasi identitas perusahaan."}</p></main>;
