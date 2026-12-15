@@ -130,8 +130,6 @@ export default function Kasir() {
       if(sessionError||!data.session){router.replace("/login?mode="+selectedMode);return;}
       const profile=await tcsAccountSupabase.from("tcs_profiles").select("display_name,username").eq("user_id",data.session.user.id).maybeSingle();
       if(profile.data){setAccountName(profile.data.display_name||profile.data.username||"TCS Account");setAccountUsername(profile.data.username||"");}
-      const sync=await fetch("/api/tcs-account/sync",{method:"POST",headers:{Authorization:`Bearer ${data.session.access_token}`}});
-      if(!sync.ok) throw new Error("Sinkronisasi identitas TCS Account gagal. Silakan masuk ulang.");
       if(alive) setAuthorized(true);
     };
     void init().catch((e)=>{if(alive){setError(errText(e));setLoading(false);}});
