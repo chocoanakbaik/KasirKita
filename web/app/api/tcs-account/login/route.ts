@@ -17,6 +17,7 @@ export async function POST(request: Request) {
     const payload = {
       identifier: typeof body.identifier === "string" ? body.identifier.trim() : "",
       password: typeof body.password === "string" ? body.password : "",
+      product: "kasirkita",
       form_started_at: Number(body.form_started_at),
       website: typeof body.website === "string" ? body.website : "",
     };
