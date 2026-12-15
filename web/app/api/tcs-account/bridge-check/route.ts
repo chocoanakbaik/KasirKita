@@ -9,13 +9,27 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
   try {
-    const { response, data } = await callTcsAccount("challenge", { action: "challenge" }, request);
+    const challengeResult = await callTcsAccount("challenge", { action: "challenge" }, request);
+    const challengeOk = challengeResult.response.ok
+      && typeof challengeResult.data.challenge_id === "string"
+      && typeof challengeResult.data.nonce === "string";
+
+    const loginResult = await callTcsAccount("login", {
+      identifier: "kasirkita_probe_user",
+      password: "invalid-probe-password",
+      product: "kasirkita",
+      form_started_at: Date.now() - 3000,
+      website: "",
+    }, request);
+
     return NextResponse.json({
-      ok: response.ok,
-      upstream_status: response.status,
-      challenge_received: typeof data.challenge_id === "string" && typeof data.nonce === "string",
-      difficulty_bits: Number(data.difficulty_bits ?? 0),
-    }, { status: response.ok ? 200 : 502, headers: { "Cache-Control": "no-store" } });
+      ok: challengeOk && loginResult.response.status === 401,
+      challenge_status: challengeResult.response.status,
+      challenge_received: challengeOk,
+      difficulty_bits: Number(challengeResult.data.difficulty_bits ?? 0),
+      login_status: loginResult.response.status,
+      login_rejected_safely: loginResult.response.status === 401,
+    }, { status: challengeOk && loginResult.response.status === 401 ? 200 : 502, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ ok: false, error: "Bridge check failed." }, { status: 503 });
   }
