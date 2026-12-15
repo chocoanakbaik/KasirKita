@@ -1,12 +1,17 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 import { formatIDR } from "@/lib/money";
 type Item = { id: number; name: string; category: string; price: number; unit?: string };
 const items: Item[] = [
 {id:1,name:"Nasi Ayam Geprek",category:"Makanan",price:15000},{id:2,name:"Nasi Telur",category:"Makanan",price:11000},{id:3,name:"Es Teh Manis",category:"Minuman",price:5000},{id:4,name:"Kopi Susu",category:"Minuman",price:12000},{id:5,name:"Tambah Telur",category:"Tambahan",price:4000},{id:6,name:"Air Mineral",category:"Minuman",price:4000}
 ];
 export default function Kasir() {
+ const router=useRouter(); const [authorized,setAuthorized]=useState(false);
+ useEffect(()=>{const mode=new URLSearchParams(window.location.search).get("mode");if(mode)setMode(mode);if(!supabase){router.replace("/login");return;}supabase.auth.getSession().then(({data})=>{if(data.session)setAuthorized(true);else router.replace("/login");});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)router.replace("/login");});return()=>subscription.unsubscribe();},[router]);
  const [mode,setMode]=useState("food_beverage"); const [tab,setTab]=useState("Kasir"); const [query,setQuery]=useState(""); const [cart,setCart]=useState<{item:Item;qty:number}[]>([]); const [orderType,setOrderType]=useState("Makan di tempat"); const [paid,setPaid]=useState("Tunai"); const [notice,setNotice]=useState("");
+ if(!authorized)return <main className="placeholder"><h2>Memuat akun...</h2><p>Memeriksa sesi akun KasirKita.</p></main>;
  const total=cart.reduce((s,x)=>s+x.item.price*x.qty,0);
  const visible=useMemo(()=>items.filter(x=>(x.name+" "+x.category).toLowerCase().includes(query.toLowerCase())),[query]);
  function add(item:Item){setCart(old=>{const found=old.find(x=>x.item.id===item.id);return found?old.map(x=>x.item.id===item.id?{...x,qty:x.qty+1}:x):[...old,{item,qty:1}]})}
