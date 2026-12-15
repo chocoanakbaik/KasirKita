@@ -1,0 +1,4 @@
+project_id = "jzatbvxpclwbkjflkyan"
+
+[functions.kk-sync-tcs-identity]
+verify_jwt = false
