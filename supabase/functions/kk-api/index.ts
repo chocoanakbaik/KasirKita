@@ -18,9 +18,20 @@ function reply(body: unknown, status = 200) {
 function statusFor(code?: string) {
   if (code === "28000") return 401;
   if (code === "42501") return 403;
-  if (code === "22023") return 400;
   if (code === "P0002") return 404;
+  if (code === "23505") return 409;
+  if (code === "22023" || code === "22P02" || code === "23503" || code === "23514" || code === "23502") return 400;
   return 500;
+}
+
+function safeDatabaseMessage(code?: string, message?: string) {
+  if (code === "42501") return "Akun TCS Account tidak memiliki izin untuk operasi ini.";
+  if (code === "28000") return "Sesi TCS Account tidak valid.";
+  if (code === "P0002") return message || "Data tidak ditemukan.";
+  if (code === "23505") return "Data dengan nilai tersebut sudah terdaftar.";
+  if (code === "22023") return message || "Data yang dikirim tidak valid.";
+  if (code === "22P02" || code === "23503" || code === "23514" || code === "23502") return "Data tidak valid atau masih terkait dengan data lain.";
+  return "Operasi KasirKita gagal diproses.";
 }
 
 Deno.serve(async (request: Request) => {
@@ -122,7 +133,7 @@ Deno.serve(async (request: Request) => {
     if (result.error) {
       const status = statusFor(result.error.code);
       if (status === 500) console.error("[kk-api] Database action failed:", result.error.message);
-      return reply({ error: status === 500 ? "Operasi KasirKita gagal diproses." : result.error.message }, status);
+      return reply({ error: safeDatabaseMessage(result.error.code, result.error.message) }, status);
     }
     return reply({ data: result.data ?? {} }, 200);
   } catch (error) {
