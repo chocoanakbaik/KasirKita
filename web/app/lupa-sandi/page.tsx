@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { FormEvent, Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { normalizeBusinessMode } from "@/lib/business-modes";
 
 function ForgotPassword() {
   const params = useSearchParams();
-  const mode = params.get("mode") || "food_beverage";
+  const mode = normalizeBusinessMode(params.get("mode"));
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
