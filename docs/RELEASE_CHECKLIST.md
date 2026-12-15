@@ -1,65 +1,65 @@
-# KasirKita Desktop — Release Gate Checklist
+# KasirKita Web/PWA Release Gate
 
-**Current release status: NOT READY FOR SALE.** Checkboxes must only be marked after the action has actually been completed and evidence has been recorded.
+**Status: NOT READY FOR PRODUCTION.** Mark an item only after completing it and recording evidence. A green build alone is not proof of operational readiness.
 
-## Automated verification
+## Product and tenant safety
 
-- [ ] Latest main-branch workflow passes on Windows and Ubuntu for all configured Python versions.
-- [ ] Database migration tests cover fresh databases, supported upgrades, and rollback after migration failure.
-- [ ] Checkout tests cover normal sales, duplicate cart items, insufficient payment, insufficient stock, inactive products, tax modes, and atomic rollback.
-- [ ] Stock adjustment tests cover increases, decreases, invalid reasons, and prevention of negative stock.
-- [ ] Account tests cover first-owner registration, duplicate NIK, role-separated login, disabled employee accounts, recovery-code reset, and owner-only employee management.
-- [ ] Contact tests cover customer/supplier create, search, update, deactivate, and validation.
-- [ ] Operations tests cover cost snapshots, discounts, returns, expenses, low-stock listing, and profit summaries.
-- [ ] Backup/restore tests cover valid files, invalid files, recovery behavior, and Windows file-handle cleanup.
-- [ ] UI smoke test passes on Windows.
-- [ ] First-run tutorial appears on a fresh local profile, persists completion/skip state, does not repeat on next launch, and can be reopened from the help control.
-- [ ] Tutorial and its persisted state behave correctly after backup/restore and application upgrade.
-- [ ] No known failing tests or unresolved high-severity defects remain.
+- [ ] Four business modes have separate workflows and validated permissions.
+- [ ] Tenant isolation and outlet membership are tested with at least two independent tenants.
+- [ ] RLS is enabled and verified for every tenant-owned table.
+- [ ] No service-role key or privileged credential exists in browser bundles.
+- [ ] New Supabase project is dedicated to KasirKita and is not shared with other TCS products.
+- [ ] Database migrations are versioned, repeatable, and non-destructive.
+- [ ] Existing desktop data is preserved and any import process is separately tested.
 
-## Manual desktop verification
+## Transaction correctness
 
-- [ ] Launch on a clean Windows installation with no development tools installed.
-- [ ] Launch on Windows 8.1 x64 on real hardware before claiming support for that OS.
-- [ ] Launch on each other Windows version advertised as supported.
-- [ ] Confirm the app creates data only in the intended user data directory.
-- [ ] Confirm the first-run tutorial appears once, can be skipped, and is available later from Panduan / Tutorial.
-- [ ] Confirm no internet connection is required for onboarding or core cashier workflows.
-- [ ] Confirm a user without write access to the data directory receives a clear error.
-- [ ] Add, edit, search, disable, and re-enable products.
-- [ ] Adjust stock and verify the audit trail.
-- [ ] Complete a cash sale and verify stock, payment, receipt, and report totals.
-- [ ] Test owner registration/login, employee creation/login, wrong-role login rejection, employee disable, and password recovery using the one-time recovery code.
-- [ ] Test customer and supplier create/edit/search/deactivate workflows.
-- [ ] Test discount boundaries, return limits and stock restoration, expense cancellation, cost price snapshots, low-stock export, and profit calculations.
-- [ ] Test keyboard-emulated scanner input and manually typed SKU; unknown codes must not alter the cart.
-- [ ] Verify XLSX summary/daily sheets and PDF report readability, file extensions, and content.
-- [ ] Verify receipt TXT/PDF exports match the persisted sale snapshot, including tax, totals, and item quantities.
-- [ ] Install `KasirKita-Setup.exe` on a clean Windows test machine; verify install, Start Menu/Desktop shortcuts, launch, uninstall, and preservation of user data.
-- [ ] Verify portable ZIP and installer SHA-256 checksums against the generated files.
-- [ ] Try insufficient cash and insufficient stock; verify no partial sale is saved.
-- [ ] Verify disabled-tax, exclusive-tax, and inclusive-tax cases against independently calculated examples.
-- [ ] Change tax settings and verify old receipt snapshots do not change.
-- [ ] Create a backup, restore it, and verify products, sales, stock, and settings.
-- [ ] Try a malformed backup and verify the active database remains intact.
-- [ ] Verify reports around local midnight and across a date boundary.
-- [ ] Verify keyboard navigation, readable labels, window resizing, and high-DPI behavior.
-- [ ] Verify device detection reports the expected Windows version, architecture, RAM, processor count, and display resolution on Windows 10 and Windows 11.
-- [ ] Verify error messages do not expose tracebacks or sensitive details.
+- [ ] Sales, sale lines, payments, stock movements, and shift ledger updates are atomic.
+- [ ] Duplicate submissions are idempotently rejected or safely replayed.
+- [ ] Server-side prices and totals are authoritative.
+- [ ] Decimal quantity and unit precision are tested.
+- [ ] Cash, non-cash, split payments, refunds, discounts, and rounding are tested.
+- [ ] Credit sales, repayments, outstanding balances, and customer ledger are reconciled.
+- [ ] Employee commissions are calculated from approved commission rules and can be audited.
+- [ ] Shift opening, cash in/out, expected cash, counted cash, variance, and closing are reconciled.
 
-## Packaging and delivery
+## Business-mode acceptance
 
-- [ ] Choose and document the supported Python/runtime packaging strategy.
-- [ ] Build a clean installer or portable package with no undeclared dependencies.
-- [ ] Verify application icon, product name, version, and uninstall behavior.
-- [ ] Verify an upgrade does not overwrite user data.
-- [ ] Verify uninstall behavior is explicit about whether user data is retained.
-- [ ] Record checksums and version metadata for release artifacts.
-- [ ] Prepare a backup warning and recovery instructions for users.
-- [ ] Review the license, sales terms, support expectations, and privacy notice.
-- [ ] Review Indonesian tax wording and remove any unsupported compliance claims.
-- [ ] Publish only after every mandatory item has evidence and approval.
+- [ ] Food and beverage: order type, variants, add-ons, fast checkout, kitchen ticket, cashier receipt.
+- [ ] Services: service catalogue, employee assignment per line, commission rules, service history.
+- [ ] Retail: camera barcode scanning, manual/keyboard fallback, wholesale tiers, customer credit.
+- [ ] Fractional goods: decimal quantities, units, price precision, and automatic stock deduction.
 
-## Evidence log
+## Web and PWA
 
-For each release candidate, record the commit SHA, workflow run URL, operating system, Python/runtime version, test date, tester, results, and unresolved limitations. A green CI run alone does not establish compatibility with every Windows version or prove that manual workflows are correct.
+- [ ] Responsive behavior verified on desktop, tablet, and supported mobile browsers.
+- [ ] Install prompt and manifest metadata are valid.
+- [ ] Offline behavior is explicitly limited to safe cached shell/assets; financial writes are never silently queued without a designed conflict-safe sync protocol.
+- [ ] Camera permission denial, unavailable camera, and HTTPS requirements have tested fallbacks.
+- [ ] Keyboard navigation, accessible labels, contrast, focus, and touch targets are checked.
+- [ ] Printing supports configured receipt and kitchen printer layouts.
+- [ ] Browser refresh, expired sessions, and multi-device access are tested.
+
+## Security and privacy
+
+- [ ] Authentication, authorization, RLS, input validation, and rate limiting are tested.
+- [ ] Cross-tenant access attempts fail.
+- [ ] Audit trail records sensitive actions.
+- [ ] Privacy notice, retention policy, export, and deletion flow are reviewed.
+- [ ] Logs and analytics do not expose secrets or unnecessary personal data.
+
+## CI and deployment
+
+- [ ] TypeScript typecheck passes.
+- [ ] Lint passes.
+- [ ] Unit and integration tests pass.
+- [ ] Production build passes.
+- [ ] Database migration dry run and rollback/recovery plan are reviewed.
+- [ ] Deployment account owns the connected repository/project.
+- [ ] Environment variables are configured only in the intended deployment project.
+- [ ] Production smoke tests pass after deployment.
+- [ ] Microsoft Store packaging and mobile distribution are treated as separate release tracks with their own verification.
+
+## Evidence
+
+Record commit SHA, migration version, test command and result, workflow URL, deployment URL, environment, tester, date, and unresolved issues. Never claim compatibility, completion, or test coverage without evidence.
