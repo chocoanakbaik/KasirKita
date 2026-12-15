@@ -228,7 +228,7 @@ export default function Kasir() {
     else{const r=await supabase!.from("kk_products").insert(payload).select().single();if(r.error)throw r.error;saved=r.data;
       if(payload.track_stock&&money(productForm.initial_stock)>0){const stock=await supabase!.rpc("kk_record_stock_adjustment",{p_business_id:business!.id,p_outlet_id:outlet!.id,p_product_id:saved.id,p_quantity_delta:Number(productForm.initial_stock),p_reason:"Stok awal produk"});if(stock.error)throw stock.error;}
     }
-    setProductForm({id:"",name:"",category_id:"",sku:"",barcode:"",unit:"pcs",price_retail:"",price_wholesale:"",wholesale_min_qty:"",cost_price:"0",track_stock:true,allow_fractional:false,quantity_precision:"0",service_duration_minutes:"",initial_stock:"0"});
+    setProductForm({id:"",name:"",category_id:"",sku:"",barcode:"",unit:"pcs",price_retail:"",price_wholesale:"",wholesale_min_qty:"",cost_price:"0",track_stock:true,allow_fractional:false,quantity_precision:"0",service_duration_minutes:"",initial_stock:"0",low_stock_threshold:"0"});
     setNotice("Data produk tersimpan.");await loadWorkspace(business!.id,outlet!.id);
   });}
   async function archiveProduct(id:string){if(!supabase||!business||!outlet)return;await runAction(async()=>{const {error}=await supabase!.from("kk_products").update({is_active:false}).eq("id",id);if(error)throw error;await loadWorkspace(business!.id,outlet!.id);});}
