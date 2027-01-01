@@ -131,7 +131,9 @@ export default function Kasir(){
     e.preventDefault();if(!token)return;
     setBusy(true);setError("");setNotice("");
     try{
-      await kasirApi("create_business",{name:businessName,business_mode:mode,outlet_name:outletName,address:businessAddress,tax_rate:0,owner_display_name:businessName},token);
+      const {data:{user}}=await supabase!.auth.getUser();
+      const ownerDisplayName=typeof user?.user_metadata?.full_name==="string"?user.user_metadata.full_name:(user?.email?.split("@")[0]||"Pemilik");
+      await kasirApi("create_business",{name:businessName,business_mode:mode,outlet_name:outletName,address:businessAddress,tax_rate:0,owner_display_name:ownerDisplayName},token);
       await refresh(null,null);setNotice("Usaha berhasil dibuat dan tersimpan di server.");
     }catch(e){setError(e instanceof Error?e.message:"Usaha gagal dibuat.");}
     finally{setBusy(false);}
