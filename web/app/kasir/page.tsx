@@ -62,7 +62,16 @@ export default function Kasir(){
     const load=async(accessToken:string)=>{
       setToken(accessToken);setLoading(true);
       try{
-        const data=await kasirApi<Workspace>("workspace",{mode:initialMode},accessToken);
+        const allBusinesses=await kasirApi<Workspace>("workspace",{},accessToken);
+        let data:Workspace;
+        if(allBusinesses.businesses.length>0){
+          const selected=allBusinesses.businesses.find(b=>b.business_mode===initialMode)||allBusinesses.businesses[0];
+          data=await kasirApi<Workspace>("workspace",{mode:selected.business_mode,business_id:selected.id},accessToken);
+          data.businesses=allBusinesses.businesses.filter(b=>b.business_mode===selected.business_mode);
+          if(active)setMode(selected.business_mode);
+        }else{
+          data=allBusinesses;
+        }
         if(active){
           setWorkspace(data);
           setSettings({name:data.business?.name||"",outletName:data.outlet?.name||"",address:data.outlet?.address||"",taxRate:String(data.business?.tax_rate??0),receiptFooter:data.business?.receipt_footer||""});
