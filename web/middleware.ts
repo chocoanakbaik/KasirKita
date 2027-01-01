@@ -35,11 +35,13 @@ async function sendTelemetry(request: Request, response: Response, startedAt: nu
 
 import { NextRequest, NextResponse } from "next/server";
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
+  const startedAt = Date.now();
   const headers = request.headers;
   const forwardedFor = headers.get("x-forwarded-for") || "";
   const url = request.nextUrl;
 
+  const response = NextResponse.next();
   console.info(JSON.stringify({
     event: "tcs_access",
     service: "kasirkita",
@@ -47,6 +49,8 @@ export function middleware(request: NextRequest) {
     host: headers.get("x-forwarded-host") || headers.get("host") || url.host,
     path: url.pathname,
     method: request.method,
+    status: response.status,
+    duration_ms: Date.now() - startedAt,
     ip: forwardedFor.split(",")[0]?.trim() || headers.get("x-real-ip") || null,
     forwarded_for: forwardedFor || null,
     user_agent: headers.get("user-agent"),
@@ -58,7 +62,8 @@ export function middleware(request: NextRequest) {
     request_id: headers.get("x-vercel-id") || headers.get("x-request-id")
   }));
 
-  return NextResponse.next();
+  await sendTelemetry(request, response, startedAt, "kasirkita");
+  return response;
 }
 
 export const config = {
