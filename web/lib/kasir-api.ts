@@ -1,11 +1,10 @@
-export type KasirApiResponse<T> = { data: T };
-
 export async function kasirApi<T>(action: string, payload: Record<string, unknown>, accessToken: string): Promise<T> {
   const baseUrl = process.env.NEXT_PUBLIC_KASIRKITA_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_KASIRKITA_SUPABASE_ANON_KEY;
   if (!baseUrl || !publishableKey) throw new Error("Koneksi layanan KasirKita belum dikonfigurasi.");
 
-  const response = await fetch(`${baseUrl.replace(/\\/$/, "")}/functions/v1/kk-api`, {
+  const normalizedBaseUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+  const response = await fetch(`${normalizedBaseUrl}/functions/v1/kk-api`, {
     method: "POST",
     headers: {
       apikey: publishableKey,
