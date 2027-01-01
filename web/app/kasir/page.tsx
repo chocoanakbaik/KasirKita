@@ -1,5 +1,6 @@
 "use client";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { kasirApi } from "@/lib/kasir-api";
@@ -14,7 +15,7 @@ const MODE_LABELS: Record<BusinessMode,string> = {
 type Business={id:string;name:string;business_mode:BusinessMode;tax_rate:number;receipt_footer?:string|null};
 type Outlet={id:string;name:string;address?:string|null};
 type Category={id:string;name:string;kind:string};
-type Product={id:string;name:string;category_id:string|null;unit:string;price_retail:number;price_wholesale?:number|null;track_stock:boolean;allow_fractional:boolean;is_active:boolean;barcode?:string|null};
+type Product={id:string;name:string;category_id:string|null;unit:string;price_retail:number;price_wholesale?:number|null;wholesale_min_qty?:number|null;track_stock:boolean;allow_fractional:boolean;is_active:boolean;barcode?:string|null};
 type Customer={id:string;name:string;phone?:string|null;credit_limit?:number};
 type Employee={id:string;name:string;role_title?:string|null;is_active:boolean;commission_rate?:number};
 type Shift={id:string;status:string;opening_cash:number;opened_at:string;closed_at?:string|null};
@@ -109,16 +110,21 @@ export default function Kasir(){
     const searchOk=(p.name+" "+(p.barcode||"")).toLowerCase().includes(query.toLowerCase());
     return categoryOk&&searchOk;
   }),[products,categoryFilter,query]);
-  const total=cart.reduce((sum,line)=>sum+Number(line.product.price_retail)*line.quantity,0);
+  const subtotal=cart.reduce((sum,line)=>{const wholesale=line.product.price_wholesale!=null&&line.product.wholesale_min_qty!=null&&line.quantity>=Number(line.product.wholesale_min_qty);const unitPrice=wholesale?Number(line.product.price_wholesale):Number(line.product.price_retail);return sum+unitPrice*line.quantity;},0);
+  const tax=Math.round(subtotal*Number(business?.tax_rate||0)/100);
+  const total=subtotal+tax;
   const todayOrders=(workspace?.orders||[]).filter(o=>new Date(o.created_at).toDateString()===new Date().toDateString());
   const todayRevenue=todayOrders.reduce((sum,o)=>sum+Number(o.total||0),0);
   const categoryName=(id:string|null)=>categories.find(c=>c.id===id)?.name||"Lainnya";
   const addToCart=(product:Product)=>{
-    if(product.track_stock&&(stockByProduct.get(product.id)||0)<=0){setError("Stok produk habis.");return;}
+    const currentQty=cart.find(x=>x.product.id===product.id)?.quantity||0;
+    if(product.track_stock&&(stockByProduct.get(product.id)||0)<currentQty+1){setError("Stok produk tidak mencukupi.");return;}
     setError("");
     setCart(old=>{const found=old.find(x=>x.product.id===product.id);return found?old.map(x=>x.product.id===product.id?{...x,quantity:x.quantity+1}:x):[...old,{product,quantity:1,employeeId:employees[0]?.id||""}]});
   };
   const changeQty=(productId:string,delta:number)=>{
+    const line=cart.find(x=>x.product.id===productId);
+    if(delta>0&&line?.product.track_stock&&(stockByProduct.get(productId)||0)<line.quantity+delta){setError("Stok produk tidak mencukupi.");return;}
     setCart(old=>old.flatMap(line=>line.product.id!==productId?[line]:line.quantity+delta<=0?[]:[{...line,quantity:line.quantity+delta}]));
   };
   const createBusiness=async(e:FormEvent)=>{
@@ -205,7 +211,7 @@ export default function Kasir(){
   return <main className="shell">
     <aside className="sidebar">
       <div className="brand"><span className="brandmark">K</span><div><b>KasirKita</b><small>Point of Sale</small></div></div>
-      <div className="business-switch"><small>USAHA AKTIF</small><b>{business.name}</b><span>{outlet?.name||"Outlet"}</span></div>
+      <div className="business-switch"><small>USAHA AKTIF</small>{workspace.businesses.length>1?<select className="payment" value={business.id} onChange={e=>void refresh(e.target.value,null)}>{workspace.businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>:<b>{business.name}</b>}{workspace.outlets.length>1?<select className="payment" value={outlet?.id||""} onChange={e=>void refresh(business.id,e.target.value)}>{workspace.outlets.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>:<span>{outlet?.name||"Outlet"}</span>}</div>
       <nav>{nav.map(x=><button key={x} className={tab===x?"nav active":"nav"} onClick={()=>setTab(x)}>{x}</button>)}</nav>
       <div className="profile"><div className="avatar">{(business.name||"K").slice(0,1).toUpperCase()}</div><div><b>{workspace.role||"Anggota"}</b><small>{MODE_LABELS[mode]}</small></div><button className="clear" onClick={signOut}>Keluar</button></div>
     </aside>
@@ -227,8 +233,8 @@ export default function Kasir(){
           <div className="order-title"><div><h2>Pesanan baru</h2><p>{activeShift?"Tersimpan ke database saat checkout":"Buka shift untuk mulai"}</p></div><button className="clear" onClick={()=>setCart([])}>Kosongkan</button></div>
           {!isService&&<><label className="field-label">Tipe pesanan</label><div className="segmented">{[["walk_in","Langsung"],["dine_in","Makan di tempat"],["takeaway","Bungkus"]].map(([value,label])=><button key={value} className={orderType===value?"selected":""} onClick={()=>setOrderType(value)}>{label}</button>)}</div></>}
           {isService&&<div className="service-note">Mode layanan · pilih karyawan pada setiap item.</div>}
-          <div className="cart-list">{cart.length===0?<div className="empty"><span>🛒</span><b>Belum ada item</b><small>Pilih produk dari katalog server</small></div>:cart.map(line=><div className="cart-row" key={line.product.id}><div><b>{line.product.name}</b><small>{formatIDR(Number(line.product.price_retail))} × {line.quantity}</small>{isService&&<select className="payment" value={line.employeeId} onChange={e=>setCart(old=>old.map(x=>x.product.id===line.product.id?{...x,employeeId:e.target.value}:x))}><option value="">Pilih karyawan</option>{employees.map(emp=><option key={emp.id} value={emp.id}>{emp.name}</option>)}</select>}</div><div className="qty"><button onClick={()=>changeQty(line.product.id,-1)}>−</button><b>{line.quantity}</b><button onClick={()=>changeQty(line.product.id,1)}>＋</button></div></div>)}</div>
-          <div className="summary"><div><span>Subtotal</span><b>{formatIDR(total)}</b></div><div className="grand"><span>Total</span><strong>{formatIDR(total)}</strong></div></div>
+          <div className="cart-list">{cart.length===0?<div className="empty"><span>🛒</span><b>Belum ada item</b><small>Pilih produk dari katalog server</small></div>:cart.map(line=><div className="cart-row" key={line.product.id}><div><b>{line.product.name}</b><small>{formatIDR((line.product.price_wholesale!=null&&line.product.wholesale_min_qty!=null&&line.quantity>=Number(line.product.wholesale_min_qty)?Number(line.product.price_wholesale):Number(line.product.price_retail)))} × {line.quantity}</small>{isService&&<select className="payment" value={line.employeeId} onChange={e=>setCart(old=>old.map(x=>x.product.id===line.product.id?{...x,employeeId:e.target.value}:x))}><option value="">Pilih karyawan</option>{employees.map(emp=><option key={emp.id} value={emp.id}>{emp.name}</option>)}</select>}</div><div className="qty"><button onClick={()=>changeQty(line.product.id,-1)}>−</button><b>{line.quantity}</b><button onClick={()=>changeQty(line.product.id,1)}>＋</button></div></div>)}</div>
+          <div className="summary"><div><span>Subtotal</span><b>{formatIDR(subtotal)}</b></div>{tax>0&&<div><span>Pajak</span><b>{formatIDR(tax)}</b></div>}<div className="grand"><span>Total</span><strong>{formatIDR(total)}</strong></div></div>
           <label className="field-label">Metode pembayaran</label><select className="payment" value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}><option value="cash">Tunai</option><option value="bank_transfer">Transfer bank</option><option value="qris">QRIS</option><option value="debit_card">Kartu debit</option><option value="credit_card">Kartu kredit</option><option value="other">Lainnya</option></select>
           {paymentMethod==="cash"&&<label className="field-label">Uang diterima<input className="payment" type="number" min={total} value={cashReceived} onChange={e=>setCashReceived(e.target.value)} placeholder={String(total)}/></label>}
           <button className="checkout" disabled={!cart.length||!activeShift||busy} onClick={()=>void checkout()}>{busy?"Menyimpan transaksi...":"Selesaikan transaksi"} <span>{formatIDR(total)}</span></button>
@@ -247,7 +253,7 @@ export default function Kasir(){
 
       {tab==="Laporan"&&<section className="data-panel"><h2>Ringkasan penjualan</h2><div className="stats-grid"><div><small>Transaksi hari ini</small><b>{todayOrders.length}</b></div><div><small>Omzet hari ini</small><b>{formatIDR(todayRevenue)}</b></div><div><small>Produk aktif</small><b>{products.length}</b></div><div><small>Pelanggan</small><b>{workspace.customers.length}</b></div></div><h3>Transaksi terbaru</h3><div className="table-wrap"><table><thead><tr><th>Nomor</th><th>Waktu</th><th>Total</th><th>Status</th></tr></thead><tbody>{workspace.orders.slice(0,10).map(o=><tr key={o.id}><td>{o.order_number}</td><td>{new Date(o.created_at).toLocaleString("id-ID")}</td><td>{formatIDR(Number(o.total))}</td><td>{o.payment_status}</td></tr>)}</tbody></table></div></section>}
 
-      {tab==="Pengaturan"&&<section className="data-panel"><h2>Pengaturan usaha</h2><form className="data-form" onSubmit={saveSettings}><div className="form-grid"><label>Nama usaha<input required value={settings.name} onChange={e=>setSettings({...settings,name:e.target.value})}/></label><label>Nama outlet<input required value={settings.outletName} onChange={e=>setSettings({...settings,outletName:e.target.value})}/></label><label>Alamat outlet<input value={settings.address} onChange={e=>setSettings({...settings,address:e.target.value})}/></label><label>Pajak (%)<input type="number" min="0" max="100" value={settings.taxRate} onChange={e=>setSettings({...settings,taxRate:e.target.value})}/></label><label>Catatan struk<input value={settings.receiptFooter} onChange={e=>setSettings({...settings,receiptFooter:e.target.value})}/></label></div><button className="auth-primary" disabled={busy}>Simpan pengaturan</button></form></section>}
+      {tab==="Pengaturan"&&<section className="data-panel"><h2>Pengaturan usaha</h2>{workspace.role==="owner"?<form className="data-form" onSubmit={saveSettings}><div className="form-grid"><label>Nama usaha<input required value={settings.name} onChange={e=>setSettings({...settings,name:e.target.value})}/></label><label>Nama outlet<input required value={settings.outletName} onChange={e=>setSettings({...settings,outletName:e.target.value})}/></label><label>Alamat outlet<input value={settings.address} onChange={e=>setSettings({...settings,address:e.target.value})}/></label><label>Pajak (%)<input type="number" min="0" max="100" value={settings.taxRate} onChange={e=>setSettings({...settings,taxRate:e.target.value})}/></label><label>Catatan struk<input value={settings.receiptFooter} onChange={e=>setSettings({...settings,receiptFooter:e.target.value})}/></label></div><button className="auth-primary" disabled={busy}>Simpan pengaturan</button></form>:<p>Pengaturan usaha hanya dapat diubah oleh pemilik usaha.</p>}</section>}
       <footer>KasirKita <span>•</span> Data usaha dan transaksi tersimpan langsung ke server</footer>
     </section>
   </main>;
